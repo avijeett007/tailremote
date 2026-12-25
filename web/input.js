@@ -1,6 +1,7 @@
 import { setReliableChannelCloseHandler } from './input-sender.js';
 import { canSwapCtrlCmd, isClipboardShortcut, isMetaCode, modifierBits, swapCodes, swapModBits } from './input-soft-keyboard.js';
 import { installTouchInput } from './input-touch.js';
+import { matchViewerHotkey, VIEWER_HOTKEY_MODS } from './system-shortcuts.js';
 import { extractClipboardData } from './transfer-clipboard.js';
 
 export { inputSender } from './input-sender.js';
@@ -209,6 +210,7 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     }
   }
   let onModifiersChange = null;
+  let onToggleShortcutHud = null;
   function wireModMask() {
     let mask = 0;
     for (const code of wireHeld) mask |= modifierBits[code] || 0;
@@ -526,6 +528,19 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       if (!event.repeat) sendSas();
       return;
     }
+    if (down && (rawMods & 0x0f) === VIEWER_HOTKEY_MODS) {
+      if (code === 'KeyH' && onToggleShortcutHud) {
+        event.preventDefault();
+        if (!event.repeat) onToggleShortcutHud();
+        return;
+      }
+      const shortcut = matchViewerHotkey(getHost?.()?.platform, code, rawMods);
+      if (shortcut) {
+        event.preventDefault();
+        if (!event.repeat) keyChord(shortcut.mods, shortcut.key);
+        return;
+      }
+    }
     const isMod = Boolean(modifierBits[code]);
     if (down && isAppleClient) {
       if (!isMod && !event.repeat && metaChordKeys.size) flushMetaChordKeys(mods);
@@ -693,6 +708,20 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
     wireButtons = 0;
     cancelGesture();
   }
+  // Release everything held (so viewer-hotkey modifiers don't leak), then
+  // press modifiers in order, tap key, release in reverse. Codes go to the
+  // host verbatim (no Ctrl/Cmd swap).
+  function keyChord(modCodes, keyCode) {
+    releaseAll();
+    enqueue(() => {
+      const pressed = [];
+      for (const code of modCodes) {
+        if (emitKey('down', code, 0)) pressed.push(code);
+      }
+      if (emitKey('down', keyCode, 0)) emitKey('up', keyCode, 0);
+      for (let i = pressed.length - 1; i >= 0; i--) emitKey('up', pressed[i], 0);
+    });
+  }
   function sendSas() {
     releaseAll();
     return transmit({ type: 'sas' });
@@ -746,18 +775,9 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
         });
       } else enqueue(combo);
     },
-    // Press modifiers in order, tap key, release in reverse. Codes go to the
-    // host verbatim (no Ctrl/Cmd swap); modifiers already held stay held.
-    keyChord(modCodes, keyCode) {
-      releaseAll();
-      enqueue(() => {
-        const pressed = [];
-        for (const code of modCodes) {
-          if (!wireHeld.has(code) && emitKey('down', code, 0)) pressed.push(code);
-        }
-        if (emitKey('down', keyCode, 0)) emitKey('up', keyCode, 0);
-        for (let i = pressed.length - 1; i >= 0; i--) emitKey('up', pressed[i], 0);
-      });
+    keyChord,
+    set onToggleShortcutHud(fn) {
+      onToggleShortcutHud = fn;
     },
     toggleModifier,
     clearLatched,

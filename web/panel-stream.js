@@ -2,7 +2,7 @@ import { api } from './api.js';
 import { copyTextToClipboard } from './clipboard-data.js';
 import { t } from './i18n.js';
 import { canSwapCtrlCmd } from './input.js';
-import { systemShortcutsFor } from './system-shortcuts.js';
+import { hotkeyLabel, systemShortcutsFor } from './system-shortcuts.js';
 
 export function formatNetworkPath(path) {
   if (!path) return '';
@@ -74,6 +74,7 @@ export function renderStreamPanel({
   getLatestRtcStats,
   closePanel,
   showToast,
+  shortcutHud,
 }) {
   const prefs = getPrefs();
   const modeRow = segmentedField(
@@ -120,12 +121,22 @@ export function renderStreamPanel({
   const shortcuts = systemShortcutsFor(getHost()?.platform);
   if (shortcuts.length && input?.keyChord) {
     const section = el('div', null, 'shortcutSection');
+    const macClient = typeof navigator !== 'undefined' &&
+      /Mac/i.test(navigator.platform || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     section.append(el('div', t('shortcuts.section'), 'shortcutTitle'));
+    if (!touchViewer) {
+      section.append(el('p', t('shortcuts.hotkeyHint', { mods: macClient ? '⌃⌥⇧' : 'Ctrl+Alt+Shift' }), 'sub'));
+    }
+    if (shortcutHud) {
+      segmentedField(section, t('shortcuts.hud'), [['off', t('panel.off')], ['on', t('panel.on')]],
+        shortcutHud.isVisible() ? 'on' : 'off', (v) => shortcutHud.setVisible(v === 'on'));
+    }
     const grid = el('div', null, 'shortcutGrid');
     for (const s of shortcuts) {
       const btn = el('button', t(s.label), 'panelActionBtn');
       btn.type = 'button';
       btn.dataset.shortcut = s.id;
+      btn.title = hotkeyLabel(s.hotkey, macClient);
       btn.onclick = () => {
         // Close first so the result is visible and focus returns to the stage.
         closePanel();

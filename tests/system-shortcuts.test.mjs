@@ -55,3 +55,29 @@ test('every shortcut key is mapped by the macOS and Windows hosts', () => {
     }
   }
 });
+
+test('viewer hotkeys fire only on exactly Ctrl+Alt+Shift', async () => {
+  const { matchViewerHotkey, VIEWER_HOTKEY_MODS } = await import('../web/system-shortcuts.js');
+  assert.equal(VIEWER_HOTKEY_MODS, 7);
+  assert.equal(matchViewerHotkey('macos', 'ArrowUp', 7)?.id, 'missionControl');
+  assert.equal(matchViewerHotkey('macos', 'ArrowUp', 7 | 16)?.id, 'missionControl', 'CapsLock ignored');
+  assert.equal(matchViewerHotkey('macos', 'ArrowUp', 2), null, 'plain Ctrl+Up stays a normal key');
+  assert.equal(matchViewerHotkey('macos', 'ArrowUp', 7 | 8), null, 'adding Cmd does not match');
+  assert.equal(matchViewerHotkey('macos', 'KeyQ', 7), null);
+  assert.equal(matchViewerHotkey('windows', 'ArrowUp', 7)?.id, 'taskView');
+  assert.equal(matchViewerHotkey('linux', 'ArrowUp', 7), null);
+});
+
+test('hotkeys are unique per platform and leave H free for the floating bar', () => {
+  for (const platform of ['macos', 'windows']) {
+    const keys = systemShortcutsFor(platform).map((s) => s.hotkey);
+    assert.equal(new Set(keys).size, keys.length, `${platform} hotkeys unique`);
+    assert.ok(!keys.includes('KeyH'));
+  }
+});
+
+test('hotkey labels match the viewer OS', async () => {
+  const { hotkeyLabel } = await import('../web/system-shortcuts.js');
+  assert.equal(hotkeyLabel('ArrowUp', true), '⌃⌥⇧↑');
+  assert.equal(hotkeyLabel('KeyD', false), 'Ctrl+Alt+Shift+D');
+});

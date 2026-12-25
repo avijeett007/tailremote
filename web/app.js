@@ -5,6 +5,7 @@ import { installDisplaySwitcher } from './display-switcher.js';
 import { initLanguage, onLanguageChange, t } from './i18n.js';
 import { createZoom, createDesktopView } from './zoom.js';
 import { installInput } from './input.js';
+import { installShortcutHud } from './shortcut-hud.js';
 import { installTransfer } from './transfer.js';
 import { installMobileUI } from './mobile-ui.js';
 import { installPanels } from './panels.js';
@@ -66,7 +67,7 @@ function startViewer() {
   const stage = $('stage');
   const toolbar = $('toolbar');
   const panel = $('panel');
-  let host, display, prefs, input, panels, transfer, displaySwitcher, session, overlay;
+  let host, display, prefs, input, panels, transfer, displaySwitcher, session, overlay, shortcutHud;
   let hideTimer;
   let viewerHz = 60;
   let selectionGeneration = 0;
@@ -419,6 +420,7 @@ function startViewer() {
     refreshSound();
     overlay.resetWeakNetworkDetector();
     overlay.refreshHud();
+    shortcutHud?.refresh();
     if (
       prevSession?.id &&
       getCurrent() === prevSession &&
@@ -607,6 +609,12 @@ function startViewer() {
     onBeforePaste: transfer.syncClipboardBeforePaste,
     onRemoteClipboardAction: transfer.noteRemoteClipboardAction,
   });
+  shortcutHud = installShortcutHud({
+    input,
+    getHost,
+    macClient: /Mac/i.test(navigator.platform || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || ''),
+  });
+  input.onToggleShortcutHud = () => shortcutHud.toggle();
   panels = installPanels({
     panel,
     toolbar,
@@ -643,6 +651,7 @@ function startViewer() {
     onCodecChange: session.resetHevcAutoFallback,
     showToast: (msg, ms) => transfer.showToast(msg, ms),
     restoreStageFocus,
+    shortcutHud,
   });
   displaySwitcher = installDisplaySwitcher({
     toolbar,

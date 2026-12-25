@@ -2062,3 +2062,74 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
     transition-delay: 0s !important;
   }
 }
+#shortcutHud {
+  position: fixed;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: rgba(20, 20, 24, 0.32);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(10px) saturate(130%);
+  backdrop-filter: blur(10px) saturate(130%);
+  opacity: 0.55;
+  transition: opacity 0.15s ease;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#shortcutHud[hidden] {
+  display: none;
+}
+#shortcutHud:hover,
+#shortcutHud:focus-within {
+  opacity: 1;
+}
+.shortcutHudButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#shortcutHud button {
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 540;
+  border-radius: 8px;
+  color: #f2f2f5;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  white-space: nowrap;
+  cursor: pointer;
+}
+#shortcutHud button:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+#shortcutHud button:active {
+  background: rgba(255, 255, 255, 0.28);
+}
+.shortcutHudGrip {
+  padding: 4px 3px;
+  font-size: 11px;
+  letter-spacing: -2px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: grab;
+  touch-action: none;
+}
+.shortcutHudGrip:active {
+  cursor: grabbing;
+}
+#shortcutHud .shortcutHudClose {
+  padding: 3px 7px;
+  background: transparent;
+  border-color: transparent;
+  color: rgba(255, 255, 255, 0.7);
+}
+.shortcutHint {
+  margin-left: 6px;
+  font-size: 11px;
+  font-weight: 450;
+  opacity: 0.55;
+}

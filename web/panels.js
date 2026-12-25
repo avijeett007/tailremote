@@ -63,6 +63,7 @@ export function installPanels({
   onCodecChange,
   showToast,
   restoreStageFocus,
+  shortcutHud,
 }) {
   const content = $('panelContent');
   let activeTrigger = null;
@@ -505,6 +506,7 @@ export function installPanels({
       getLatestRtcStats,
       closePanel,
       showToast,
+      shortcutHud,
     });
     syncDataSaverUi = streamPanel.syncDataSaverUi;
     disposeStream = streamPanel.dispose;
