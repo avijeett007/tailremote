@@ -746,6 +746,19 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
         });
       } else enqueue(combo);
     },
+    // Press modifiers in order, tap key, release in reverse. Codes go to the
+    // host verbatim (no Ctrl/Cmd swap); modifiers already held stay held.
+    keyChord(modCodes, keyCode) {
+      releaseAll();
+      enqueue(() => {
+        const pressed = [];
+        for (const code of modCodes) {
+          if (!wireHeld.has(code) && emitKey('down', code, 0)) pressed.push(code);
+        }
+        if (emitKey('down', keyCode, 0)) emitKey('up', keyCode, 0);
+        for (let i = pressed.length - 1; i >= 0; i--) emitKey('up', pressed[i], 0);
+      });
+    },
     toggleModifier,
     clearLatched,
     hasModifier: (code) => latched.has(code),

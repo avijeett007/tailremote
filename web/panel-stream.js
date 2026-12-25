@@ -2,6 +2,7 @@ import { api } from './api.js';
 import { copyTextToClipboard } from './clipboard-data.js';
 import { t } from './i18n.js';
 import { canSwapCtrlCmd } from './input.js';
+import { systemShortcutsFor } from './system-shortcuts.js';
 
 export function formatNetworkPath(path) {
   if (!path) return '';
@@ -115,6 +116,25 @@ export function renderStreamPanel({
       closePanel();
     };
     content.append(cadBtn);
+  }
+  const shortcuts = systemShortcutsFor(getHost()?.platform);
+  if (shortcuts.length && input?.keyChord) {
+    const section = el('div', null, 'shortcutSection');
+    section.append(el('div', t('shortcuts.section'), 'shortcutTitle'));
+    const grid = el('div', null, 'shortcutGrid');
+    for (const s of shortcuts) {
+      const btn = el('button', t(s.label), 'panelActionBtn');
+      btn.type = 'button';
+      btn.dataset.shortcut = s.id;
+      btn.onclick = () => {
+        // Close first so the result is visible and focus returns to the stage.
+        closePanel();
+        input.keyChord(s.mods, s.key);
+      };
+      grid.append(btn);
+    }
+    section.append(grid);
+    content.append(section);
   }
   const details = el('details');
   const summary = el('summary', t('panel.advanced'));
