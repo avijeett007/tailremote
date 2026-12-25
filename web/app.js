@@ -612,7 +612,7 @@ function startViewer() {
   shortcutHud = installShortcutHud({
     input,
     getHost,
-    macClient: /Mac/i.test(navigator.platform || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || ''),
+    macClient: isMacClient,
   });
   input.onToggleShortcutHud = () => shortcutHud.toggle();
   panels = installPanels({

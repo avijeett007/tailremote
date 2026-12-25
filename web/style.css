@@ -2133,3 +2133,46 @@ body.touch-mode #viewer:has(#mouseDock:not([hidden]):not(.dock-hidden)) #transfe
   font-weight: 450;
   opacity: 0.55;
 }
+.hotkeyEditor {
+  margin-top: 10px;
+}
+.hotkeyEditor summary {
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.hotkeyList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+.hotkeyRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+}
+.hotkeyName {
+  flex: 1;
+}
+.hotkeyKey {
+  min-width: 92px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 7px;
+  text-align: center;
+}
+.hotkeyKey[aria-pressed='true'] {
+  outline: 2px solid #4f8cff;
+  outline-offset: 1px;
+}
+.hotkeyReset {
+  padding: 3px 7px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+.hotkeyStatus:empty {
+  display: none;
+}

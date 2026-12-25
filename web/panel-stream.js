@@ -2,7 +2,8 @@ import { api } from './api.js';
 import { copyTextToClipboard } from './clipboard-data.js';
 import { t } from './i18n.js';
 import { canSwapCtrlCmd } from './input.js';
-import { hotkeyLabel, systemShortcutsFor } from './system-shortcuts.js';
+import { renderHotkeyEditor } from './hotkey-editor.js';
+import { bindingFor, bindingLabel, systemShortcutsFor } from './system-shortcuts.js';
 
 export function formatNetworkPath(path) {
   if (!path) return '';
@@ -118,14 +119,16 @@ export function renderStreamPanel({
     };
     content.append(cadBtn);
   }
-  const shortcuts = systemShortcutsFor(getHost()?.platform);
+  const platform = getHost()?.platform;
+  const shortcuts = systemShortcutsFor(platform);
+  let stopHotkeyRecording = null;
   if (shortcuts.length && input?.keyChord) {
     const section = el('div', null, 'shortcutSection');
     const macClient = typeof navigator !== 'undefined' &&
       /Mac/i.test(navigator.platform || '') && !/iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     section.append(el('div', t('shortcuts.section'), 'shortcutTitle'));
     if (!touchViewer) {
-      section.append(el('p', t('shortcuts.hotkeyHint', { mods: macClient ? '⌃⌥⇧' : 'Ctrl+Alt+Shift' }), 'sub'));
+      section.append(el('p', t('shortcuts.hotkeyHint'), 'sub'));
     }
     if (shortcutHud) {
       segmentedField(section, t('shortcuts.hud'), [['off', t('panel.off')], ['on', t('panel.on')]],
@@ -136,7 +139,7 @@ export function renderStreamPanel({
       const btn = el('button', t(s.label), 'panelActionBtn');
       btn.type = 'button';
       btn.dataset.shortcut = s.id;
-      btn.title = hotkeyLabel(s.hotkey, macClient);
+      btn.title = bindingLabel(bindingFor(platform, s), macClient);
       btn.onclick = () => {
         // Close first so the result is visible and focus returns to the stage.
         closePanel();
@@ -145,6 +148,19 @@ export function renderStreamPanel({
       grid.append(btn);
     }
     section.append(grid);
+    if (!touchViewer) {
+      stopHotkeyRecording = renderHotkeyEditor(section, {
+        platform,
+        macClient,
+        onChange: () => {
+          for (const b of grid.querySelectorAll('[data-shortcut]')) {
+            const s = shortcuts.find((x) => x.id === b.dataset.shortcut);
+            if (s) b.title = bindingLabel(bindingFor(platform, s), macClient);
+          }
+          shortcutHud?.refresh();
+        },
+      });
+    }
     content.append(section);
   }
   const details = el('details');
@@ -374,6 +390,7 @@ export function renderStreamPanel({
   return {
     syncDataSaverUi,
     dispose() {
+      stopHotkeyRecording?.();
       stopStats?.();
       stopStats = null;
       clearTimeout(relayCopyTimer);

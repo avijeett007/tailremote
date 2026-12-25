@@ -1,7 +1,7 @@
 import { setReliableChannelCloseHandler } from './input-sender.js';
 import { canSwapCtrlCmd, isClipboardShortcut, isMetaCode, modifierBits, swapCodes, swapModBits } from './input-soft-keyboard.js';
 import { installTouchInput } from './input-touch.js';
-import { matchViewerHotkey, VIEWER_HOTKEY_MODS } from './system-shortcuts.js';
+import { HUD_TOGGLE_ID, matchViewerHotkey } from './system-shortcuts.js';
 import { extractClipboardData } from './transfer-clipboard.js';
 
 export { inputSender } from './input-sender.js';
@@ -528,18 +528,18 @@ export function installInput({ stage, zoom, touchViewer, touchCursor, softKeyboa
       if (!event.repeat) sendSas();
       return;
     }
-    if (down && (rawMods & 0x0f) === VIEWER_HOTKEY_MODS) {
-      if (code === 'KeyH' && onToggleShortcutHud) {
-        event.preventDefault();
-        if (!event.repeat) onToggleShortcutHud();
-        return;
+    const hotkey = down && (rawMods & 0x0f) ? matchViewerHotkey(getHost?.()?.platform, code, rawMods) : null;
+    if (hotkey && (hotkey.id !== HUD_TOGGLE_ID || onToggleShortcutHud)) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (hotkey.id === HUD_TOGGLE_ID) {
+        // Drop the held trigger modifiers on the host so they don't stick.
+        releaseAll();
+        onToggleShortcutHud();
+      } else {
+        keyChord(hotkey.mods, hotkey.key);
       }
-      const shortcut = matchViewerHotkey(getHost?.()?.platform, code, rawMods);
-      if (shortcut) {
-        event.preventDefault();
-        if (!event.repeat) keyChord(shortcut.mods, shortcut.key);
-        return;
-      }
+      return;
     }
     const isMod = Boolean(modifierBits[code]);
     if (down && isAppleClient) {

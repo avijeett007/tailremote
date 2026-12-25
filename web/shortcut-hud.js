@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { hotkeyLabel, systemShortcutsFor } from './system-shortcuts.js';
+import { bindingFor, bindingLabel, systemShortcutsFor } from './system-shortcuts.js';
 
 const VISIBLE_KEY = 'tailremote.shortcutHud';
 const POS_KEY = 'tailremote.shortcutHudPos';
@@ -102,7 +102,7 @@ export function installShortcutHud({ input, getHost, macClient }) {
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = t(s.label);
-      b.title = hotkeyLabel(s.hotkey, macClient);
+      b.title = bindingLabel(bindingFor(platform, s), macClient);
       b.dataset.shortcut = s.id;
       keepFocus(b);
       b.onclick = () => input.keyChord(s.mods, s.key);

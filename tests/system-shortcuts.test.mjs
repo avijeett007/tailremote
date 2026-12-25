@@ -81,3 +81,62 @@ test('hotkey labels match the viewer OS', async () => {
   assert.equal(hotkeyLabel('ArrowUp', true), '⌃⌥⇧↑');
   assert.equal(hotkeyLabel('KeyD', false), 'Ctrl+Alt+Shift+D');
 });
+
+function memoryStorage(initial = {}) {
+  const data = { ...initial };
+  return {
+    getItem: (k) => (k in data ? data[k] : null),
+    setItem: (k, v) => { data[k] = String(v); },
+    removeItem: (k) => { delete data[k]; },
+    data,
+  };
+}
+
+test('custom hotkeys: rebind, match, persist and reset', async () => {
+  const m = await import('../web/system-shortcuts.js');
+  const store = memoryStorage();
+  // Rebind Mission Control to Ctrl+Cmd+M (2|8)
+  assert.equal(m.setHotkeyOverride('macos', 'missionControl', { mods: 10, code: 'KeyM' }, store), null);
+  const ov = m.getHotkeyOverrides(store);
+  assert.deepEqual(ov['macos.missionControl'], { mods: 10, code: 'KeyM' });
+  assert.equal(m.matchViewerHotkey('macos', 'KeyM', 10, ov)?.id, 'missionControl');
+  assert.equal(m.matchViewerHotkey('macos', 'ArrowUp', 7, ov), null, 'old default no longer fires');
+  assert.equal(m.matchViewerHotkey('windows', 'ArrowUp', 7, ov)?.id, 'taskView', 'other platform untouched');
+  assert.ok(store.data['tailremote.shortcutHotkeys'].includes('KeyM'), 'persisted');
+  // Fresh read of the same raw data from another storage object
+  const reread = m.getHotkeyOverrides(memoryStorage({ ...store.data }));
+  assert.deepEqual(reread['macos.missionControl'], { mods: 10, code: 'KeyM' });
+  m.resetHotkeyOverride('macos', 'missionControl', store);
+  assert.equal(m.matchViewerHotkey('macos', 'ArrowUp', 7, m.getHotkeyOverrides(store))?.id, 'missionControl');
+  assert.equal(store.data['tailremote.shortcutHotkeys'], undefined, 'empty overrides removed');
+});
+
+test('custom hotkeys: rejects conflicts, bare keys, Shift-only and modifier-only', async () => {
+  const m = await import('../web/system-shortcuts.js');
+  const store = memoryStorage();
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 7, code: 'ArrowUp' }, store)?.error, 'shortcuts.errConflict');
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 7, code: 'KeyH' }, store)?.error, 'shortcuts.errConflict', 'HUD toggle is protected');
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 0, code: 'KeyS' }, store)?.error, 'shortcuts.errNeedModifier');
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 1, code: 'KeyS' }, store)?.error, 'shortcuts.errNeedModifier');
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 7, code: 'ShiftLeft' }, store)?.error, 'shortcuts.errNeedKey');
+  assert.deepEqual(m.getHotkeyOverrides(store), {});
+  // Moving the HUD toggle frees H for something else
+  assert.equal(m.setHotkeyOverride('macos', 'hudToggle', { mods: 7, code: 'KeyB' }, store), null);
+  assert.equal(m.setHotkeyOverride('macos', 'spotlight', { mods: 7, code: 'KeyH' }, store), null);
+  m.resetAllHotkeys('macos', store);
+  assert.deepEqual(m.getHotkeyOverrides(store), {});
+});
+
+test('custom hotkeys: corrupt or hostile storage is ignored', async () => {
+  const m = await import('../web/system-shortcuts.js');
+  const bad = memoryStorage({ 'tailremote.shortcutHotkeys': '{"macos.spotlight":{"mods":99,"code":"KeyS"},"macos.x":{"mods":2,"code":"ShiftLeft"},"macos.nextSpace":{"mods":6,"code":"KeyN"}}' });
+  assert.deepEqual(m.getHotkeyOverrides(bad), { 'macos.nextSpace': { mods: 6, code: 'KeyN' } });
+  assert.deepEqual(m.getHotkeyOverrides(memoryStorage({ 'tailremote.shortcutHotkeys': 'not json' })), {});
+});
+
+test('binding labels for custom combos', async () => {
+  const { bindingLabel } = await import('../web/system-shortcuts.js');
+  assert.equal(bindingLabel({ mods: 10, code: 'KeyM' }, true), '⌃⌘M');
+  assert.equal(bindingLabel({ mods: 10, code: 'KeyM' }, false), 'Ctrl+Win+M');
+  assert.equal(bindingLabel({ mods: 6, code: 'Digit1' }, true), '⌃⌥1');
+});
